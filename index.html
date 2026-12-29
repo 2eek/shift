@@ -22,6 +22,7 @@
       --leave-bg: #dcfce7; --leave-tx: #15803d;
       --holiday: #dc2626;
       --sat: #2563eb;
+      --memo-dot: #f59e0b;
     }
     * {
       box-sizing: border-box;
@@ -151,6 +152,7 @@
     .legend-items {
       display: flex;
       gap: 5px;
+      align-items: center;
     }
     .pill {
       display: inline-block;
@@ -191,7 +193,7 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 10px;
-      min-height: 82px;
+      min-height: 84px;
       padding: 5px 4px 4px;
       display: flex;
       flex-direction: column;
@@ -213,10 +215,22 @@
       gap: 2px;
       min-height: 14px;
     }
+    .dnum-wrap {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
     .dnum {
       font-size: 11.5px;
       font-weight: 800;
       line-height: 1;
+    }
+    .memo-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--memo-dot);
+      flex-shrink: 0;
     }
     .cell.holiday .dnum { color: var(--holiday); }
     .cell.sat:not(.holiday) .dnum { color: var(--sat); }
@@ -229,6 +243,17 @@
       text-overflow: ellipsis;
       max-width: 100%;
       line-height: 1;
+    }
+    .memo-preview {
+      font-size: 8.5px;
+      color: #b45309;
+      background: #fef3c7;
+      border-radius: 3px;
+      padding: 1px 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
     }
 
     /* 전체(3명) 보기 */
@@ -282,7 +307,7 @@
       text-align: center;
       font-size: 15px;
       font-weight: 800;
-      padding: 8px 0;
+      padding: 7px 0;
       border-radius: 8px;
       letter-spacing: -0.3px;
     }
@@ -306,6 +331,8 @@
       color: var(--text);
       padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
       box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.16);
+      max-height: 90vh;
+      overflow-y: auto;
     }
     dialog::backdrop {
       background: rgba(15, 23, 42, 0.45);
@@ -363,6 +390,55 @@
     .seg-btn.active.비 { background: var(--off-bg); color: var(--off-tx); border-color: #94a3b8; }
     .seg-btn.active.연차 { background: var(--leave-bg); color: var(--leave-tx); border-color: #86efac; }
 
+    .memo-box {
+      width: 100%;
+      min-height: 68px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 14px;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .memo-box:focus {
+      border-color: var(--accent);
+    }
+
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 14px 0;
+    }
+    .section-label {
+      font-size: 13px;
+      font-weight: 800;
+      margin: 0 0 8px;
+      color: var(--text);
+    }
+    .ics-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .ics-desc {
+      font-size: 11px;
+      color: #1e40af;
+      line-height: 1.4;
+      margin: 0;
+    }
+
     .field {
       display: flex;
       flex-direction: column;
@@ -382,7 +458,7 @@
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 0 12px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       text-align: left;
     }
@@ -408,6 +484,14 @@
       background: var(--accent);
       color: #ffffff;
       border: none;
+    }
+    .btn.ics {
+      height: 40px;
+      font-size: 13.5px;
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
     }
     .btn.full {
       grid-column: span 2;
@@ -444,14 +528,15 @@
       <span class="pill 야">야</span>
       <span class="pill 비">비</span>
       <span class="pill 연차">연차</span>
+      <span style="display:inline-flex;align-items:center;gap:3px;margin-left:2px;"><span class="memo-dot"></span>메모</span>
     </div>
-    <span>날짜 터치로 연차·근무 수정</span>
+    <span>날짜 터치로 연차·메모</span>
   </div>
 
   <div class="dow-row" id="dow"></div>
   <main class="cal" id="cal"></main>
 
-  <!-- 근무 수정 하단 시트 -->
+  <!-- 근무 & 메모 수정 하단 시트 -->
   <dialog id="editDlg">
     <div class="handle"></div>
     <div class="dlg-title">
@@ -459,14 +544,18 @@
       <span class="dlg-sub" id="editHoliday"></span>
     </div>
     <div id="editFields"></div>
+    <div class="edit-card">
+      <div class="edit-name">당일 메모</div>
+      <textarea id="dayMemo" class="memo-box" placeholder="예: 대근 교대, 반차, 병원 예약, 약속 등"></textarea>
+    </div>
     <div class="dlg-actions">
       <button class="btn secondary" id="cancelDay" type="button">취소</button>
       <button class="btn primary" id="saveDay" type="button">저장</button>
-      <button class="btn full" id="resetDay" type="button">자동 패턴으로 되돌리기</button>
+      <button class="btn full" id="resetDay" type="button">근무·메모 초기화 (자동 패턴으로)</button>
     </div>
   </dialog>
 
-  <!-- 설정 하단 시트 -->
+  <!-- 설정 & 갤럭시 캘린더(.ics) 내보내기 하단 시트 -->
   <dialog id="cfgDlg">
     <div class="handle"></div>
     <div class="dlg-title"><span>근무자 · 기준일 설정</span></div>
@@ -481,6 +570,25 @@
         <option value="3">야2</option><option value="4">비1</option><option value="5">비2</option>
       </select>
     </div>
+
+    <hr class="section-divider" />
+    <div class="section-label">📅 갤럭시(삼성) 캘린더로 보내기 (1명 선택)</div>
+    <div class="ics-box">
+      <div class="ics-row">
+        <select id="icsWorker"></select>
+        <select id="icsYear">
+          <option value="all">2026~2030 전체</option>
+          <option value="2026">2026년만</option>
+          <option value="2027">2027년만</option>
+          <option value="2028">2028년만</option>
+          <option value="2029">2029년만</option>
+          <option value="2030">2030년만</option>
+        </select>
+      </div>
+      <button class="btn ics" id="exportIcsBtn" type="button">선택한 근무자 .ics 파일 저장</button>
+      <p class="ics-desc">다운로드된 <b>.ics 파일</b>을 터치하면 삼성 캘린더에 해당 근무자 일정(수정된 연차·메모 포함)을 한 번에 추가할 수 있습니다.</p>
+    </div>
+
     <div class="dlg-actions">
       <button class="btn secondary" id="cancelCfg" type="button">취소</button>
       <button class="btn primary" id="saveCfg" type="button">적용</button>
@@ -497,7 +605,7 @@ const HOLIDAYS = {
   "2030-01-01":"신정","2030-02-02":"설연휴","2030-02-03":"설날","2030-02-04":"설연휴","2030-03-01":"삼일절","2030-05-05":"어린이날","2030-05-06":"대체","2030-05-09":"부처님","2030-06-06":"현충일","2030-08-15":"광복절","2030-09-11":"추석연휴","2030-09-12":"추석","2030-09-13":"추석연휴","2030-10-03":"개천절","2030-10-09":"한글날","2030-12-25":"성탄절"
 };
 
-const STORE_KEY = "shift_2026_2030_v3";
+const STORE_KEY = "shift_2026_2030_v4";
 const pad = n => String(n).padStart(2, "0");
 const keyOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
 const dayDiff = (a, b) => Math.round((Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 86400000);
@@ -509,6 +617,7 @@ let curM = (now.getFullYear() >= 2026 && now.getFullYear() <= 2030) ? now.getMon
 
 let state = JSON.parse(
   localStorage.getItem(STORE_KEY) ||
+  localStorage.getItem("shift_2026_2030_v3") ||
   localStorage.getItem("shift_2026_2030_v2") ||
   localStorage.getItem("shift_2026_2030_v1") ||
   "null"
@@ -517,9 +626,11 @@ let state = JSON.parse(
   baseDate: "2026-01-01",
   basePhase: 0,
   viewMode: "all",
-  overrides: {}
+  overrides: {},
+  memos: {}
 };
 if (state.viewMode === undefined) state.viewMode = "all";
+if (!state.memos) state.memos = {};
 const saveState = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
 
 function autoShift(dateStr, wIdx) {
@@ -587,6 +698,7 @@ function render() {
   for (const c of cells) {
     const k = keyOf(c.y, c.m, c.d);
     const h = HOLIDAYS[k];
+    const memo = (state.memos[k] || "").trim();
     const dow = new Date(c.y, c.m - 1, c.d).getDay();
     const div = document.createElement("div");
     div.className = [
@@ -612,7 +724,8 @@ function render() {
       bodyHtml = `<div class="single-wrap"><div class="single-badge ${val} ${ov ? "custom" : ""}">${val}</div></div>`;
     }
 
-    div.innerHTML = `<div class="day-head"><span class="dnum">${c.d}</span><span class="hname">${h || ""}</span></div>${bodyHtml}`;
+    const memoHtml = memo ? `<div class="memo-preview">${memo.replace(/</g, "&lt;")}</div>` : "";
+    div.innerHTML = `<div class="day-head"><span class="dnum-wrap"><span class="dnum">${c.d}</span>${memo ? `<span class="memo-dot"></span>` : ""}</span><span class="hname">${h || ""}</span></div>${bodyHtml}${memoHtml}`;
     div.onclick = () => openEdit(k);
     cal.appendChild(div);
   }
@@ -621,8 +734,9 @@ function render() {
 function openEdit(k) {
   activeKey = k;
   const [y, m, d] = k.split("-");
-  document.getElementById("editTitle").textContent = `${y}.${m}.${d} 근무 수정`;
+  document.getElementById("editTitle").textContent = `${y}.${m}.${d} 근무 · 메모`;
   document.getElementById("editHoliday").textContent = HOLIDAYS[k] || "";
+  document.getElementById("dayMemo").value = state.memos[k] || "";
   draftMap = {};
   const opts = ["주", "야", "비", "연차"];
   document.getElementById("editFields").innerHTML = state.workers.map((w, i) => {
@@ -645,12 +759,16 @@ function openEdit(k) {
 
 document.getElementById("saveDay").onclick = () => {
   state.overrides[activeKey] = { ...draftMap };
+  const m = document.getElementById("dayMemo").value.trim();
+  if (m) state.memos[activeKey] = m;
+  else delete state.memos[activeKey];
   saveState();
   document.getElementById("editDlg").close();
   render();
 };
 document.getElementById("resetDay").onclick = () => {
   delete state.overrides[activeKey];
+  delete state.memos[activeKey];
   saveState();
   document.getElementById("editDlg").close();
   render();
@@ -661,6 +779,11 @@ document.getElementById("cfgBtn").onclick = () => {
   [w0.value, w1.value, w2.value] = state.workers;
   baseDate.value = state.baseDate;
   basePhase.value = state.basePhase;
+
+  const icsW = document.getElementById("icsWorker");
+  icsW.innerHTML = state.workers.map((w, i) => `<option value="${i}">${w}</option>`).join("");
+  if (state.viewMode !== "all") icsW.value = state.viewMode;
+
   cfgDlg.showModal();
 };
 document.getElementById("saveCfg").onclick = () => {
@@ -672,6 +795,62 @@ document.getElementById("saveCfg").onclick = () => {
   render();
 };
 document.getElementById("cancelCfg").onclick = () => cfgDlg.close();
+
+/* 갤럭시(삼성) 캘린더용 .ics 파일 생성 */
+function escIcs(str) {
+  return String(str).replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+}
+document.getElementById("exportIcsBtn").onclick = () => {
+  const wIdx = Number(document.getElementById("icsWorker").value);
+  const wName = (wIdx === 0 ? w0.value.trim() : wIdx === 1 ? w1.value.trim() : w2.value.trim()) || state.workers[wIdx];
+  const yrOpt = document.getElementById("icsYear").value;
+  const startY = yrOpt === "all" ? 2026 : Number(yrOpt);
+  const endY = yrOpt === "all" ? 2030 : Number(yrOpt);
+
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//2eek//ShiftCalendar//KO",
+    "CALSCALE:GREGORIAN",
+    `X-WR-CALNAME:${escIcs(wName)} 근무표`
+  ];
+
+  const dt = new Date(Date.UTC(startY, 0, 1));
+  const endDt = new Date(Date.UTC(endY, 11, 31));
+  while (dt <= endDt) {
+    const y = dt.getUTCFullYear();
+    const m = dt.getUTCMonth() + 1;
+    const d = dt.getUTCDate();
+    const k = keyOf(y, m, d);
+    const val = (state.overrides[k] && state.overrides[k][wIdx]) || autoShift(k, wIdx);
+    const memo = (state.memos[k] || "").trim();
+    const hol = HOLIDAYS[k] || "";
+
+    const nextDt = new Date(dt.getTime() + 86400000);
+    const ds = `${y}${pad(m)}${pad(d)}`;
+    const de = `${nextDt.getUTCFullYear()}${pad(nextDt.getUTCMonth() + 1)}${pad(nextDt.getUTCDate())}`;
+
+    const summary = `[${val}] ${wName}` + (hol ? ` (${hol})` : "");
+    lines.push("BEGIN:VEVENT");
+    lines.push(`UID:shift-${wIdx}-${ds}@2eek`);
+    lines.push(`DTSTART;VALUE=DATE:${ds}`);
+    lines.push(`DTEND;VALUE=DATE:${de}`);
+    lines.push(`SUMMARY:${escIcs(summary)}`);
+    if (memo) lines.push(`DESCRIPTION:${escIcs(memo)}`);
+    lines.push("END:VEVENT");
+
+    dt.setUTCDate(dt.getUTCDate() + 1);
+  }
+  lines.push("END:VCALENDAR");
+
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `근무표_${wName}_${yrOpt === "all" ? "2026-2030" : yrOpt}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
 
 document.getElementById("todayBtn").onclick = () => {
   curY = Math.min(2030, Math.max(2026, now.getFullYear()));
