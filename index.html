@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>근무표 2026–2030 (주주야야비비)</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --line:#334155; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
+    .top { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    h1 { font-size:18px; margin:0; }
+    .controls { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    button, select, input { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font-size:14px; }
+    button { cursor:pointer; }
+    .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+    .dow { text-align:center; font-size:12px; color:var(--muted); padding:4px 0; }
+    .cell { background:var(--card); border:1px solid var(--line); border-radius:8px; min-height:84px; padding:5px; cursor:pointer; display:flex; flex-direction:column; gap:2px; }
+    .cell.muted { opacity:.35; }
+    .cell.holiday .d { color:#f87171; font-weight:700; }
+    .d { font-size:12px; display:flex; justify-content:space-between; gap:4px; }
+    .hname { font-size:10px; color:#fca5a5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .row { font-size:11px; line-height:1.25; display:flex; justify-content:space-between; }
+    .tag { padding:0 4px; border-radius:4px; font-weight:600; }
+    .주 { background:#1d4ed8; } .야 { background:#6d28d9; } .비 { background:#334155; } .연차 { background:#15803d; }
+    dialog { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:16px; width:min(420px,92vw); }
+    dialog::backdrop { background:rgba(0,0,0,.65); }
+    .field { display:flex; justify-content:space-between; align-items:center; margin:10px 0; gap:8px; }
+    .actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1 id="title"></h1>
+    <div class="controls">
+      <button id="prev">◀</button>
+      <select id="yearSel"></select>
+      <select id="monthSel"></select>
+      <button id="next">▶</button>
+      <button id="cfgBtn">설정</button>
+    </div>
+  </div>
+  <div class="grid" id="dow"></div>
+  <div class="grid" id="cal"></div>
+
+  <dialog id="editDlg">
+    <form method="dialog">
+      <h3 id="editTitle" style="margin:0 0 8px;"></h3>
+      <div id="editFields"></div>
+      <div class="actions">
+        <button value="reset" id="resetDay">자동으로 되돌리기</button>
+        <button value="cancel">취소</button>
+        <button value="save" id="saveDay">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="cfgDlg">
+    <form method="dialog">
+      <h3 style="margin:0 0 8px;">근무자 · 기준일 설정</h3>
+      <div class="field"><label>근무자 1</label><input id="w0" /></div>
+      <div class="field"><label>근무자 2</label><input id="w1" /></div>
+      <div class="field"><label>근무자 3</label><input id="w2" /></div>
+      <div class="field"><label>기준일</label><input type="date" id="baseDate" min="2026-01-01" max="2030-12-31" /></div>
+      <div class="field"><label>기준일 근무자 1 상태</label>
+        <select id="basePhase">
+          <option value="0">주1</option><option value="1">주2</option><option value="2">야1</option>
+          <option value="3">야2</option><option value="4">비1</option><option value="5">비2</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button value="cancel">취소</button>
+        <button value="save" id="saveCfg">적용</button>
+      </div>
+    </form>
+  </dialog>
+
+<script>
+const CYCLE = ["주","주","야","야","비","비"];
+const HOLIDAYS = {
+  "2026-01-01":"신정","2026-02-16":"설날연휴","2026-02-17":"설날","2026-02-18":"설날연휴","2026-03-01":"삼일절","2026-03-02":"대체공휴일","2026-05-05":"어린이날","2026-05-24":"부처님오신날","2026-05-25":"대체공휴일","2026-06-03":"지방선거","2026-06-06":"현충일","2026-08-15":"광복절","2026-08-17":"대체공휴일","2026-09-24":"추석연휴","2026-09-25":"추석","2026-09-26":"추석연휴","2026-10-03":"개천절","2026-10-05":"대체공휴일","2026-10-09":"한글날","2026-12-25":"성탄절",
+  "2027-01-01":"신정","2027-02-06":"설날연휴","2027-02-07":"설날","2027-02-08":"설날연휴","2027-02-09":"대체공휴일","2027-03-01":"삼일절","2027-05-05":"어린이날","2027-05-13":"부처님오신날","2027-06-06":"현충일","2027-08-15":"광복절","2027-08-16":"대체공휴일","2027-10-03":"개천절","2027-10-04":"대체공휴일","2027-10-09":"한글날","2027-10-11":"대체공휴일","2027-10-14":"추석연휴","2027-10-15":"추석","2027-10-16":"추석연휴","2027-12-25":"성탄절",
+  "2028-01-01":"신정","2028-01-26":"설날연휴","2028-01-27":"설날","2028-01-28":"설날연휴","2028-03-01":"삼일절","2028-04-12":"국회의원선거","2028-05-02":"부처님오신날","2028-05-05":"어린이날","2028-06-06":"현충일","2028-08-15":"광복절","2028-10-02":"추석연휴","2028-10-03":"추석·개천절","2028-10-04":"추석연휴","2028-10-05":"대체공휴일","2028-10-09":"한글날","2028-12-25":"성탄절",
+  "2029-01-01":"신정","2029-02-12":"설날연휴","2029-02-13":"설날","2029-02-14":"설날연휴","2029-03-01":"삼일절","2029-05-05":"어린이날","2029-05-07":"대체공휴일","2029-05-20":"부처님오신날","2029-05-21":"대체공휴일","2029-06-06":"현충일","2029-08-15":"광복절","2029-09-21":"추석연휴","2029-09-22":"추석","2029-09-23":"추석연휴","2029-09-24":"대체공휴일","2029-10-03":"개천절","2029-10-09":"한글날","2029-12-25":"성탄절",
+  "2030-01-01":"신정","2030-02-02":"설날연휴","2030-02-03":"설날","2030-02-04":"설날연휴","2030-03-01":"삼일절","2030-05-05":"어린이날","2030-05-06":"대체공휴일","2030-05-09":"부처님오신날","2030-06-06":"현충일","2030-08-15":"광복절","2030-09-11":"추석연휴","2030-09-12":"추석","2030-09-13":"추석연휴","2030-10-03":"개천절","2030-10-09":"한글날","2030-12-25":"성탄절"
+};
+const STORE_KEY = "shift_2026_2030_v1";
+const pad = n => String(n).padStart(2,"0");
+const keyOf = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
+const dayDiff = (a,b) => Math.round((Date.UTC(a[0],a[1]-1,a[2]) - Date.UTC(b[0],b[1]-1,b[2])) / 86400000);
+
+let state = JSON.parse(localStorage.getItem(STORE_KEY) || "null") || {
+  workers: ["근무자1","근무자2","근무자3"],
+  baseDate: "2026-01-01",
+  basePhase: 0,
+  overrides: {}
+};
+const saveState = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
+
+function autoShift(dateStr, wIdx) {
+  const [y,m,d] = dateStr.split("-").map(Number);
+  const [by,bm,bd] = state.baseDate.split("-").map(Number);
+  const diff = dayDiff([y,m,d],[by,bm,bd]);
+  const phase = (((diff + state.basePhase - wIdx * 2) % 6) + 6) % 6;
+  return CYCLE[phase];
+}
+
+let curY = 2026, curM = 1, activeKey = null;
+const yearSel = document.getElementById("yearSel");
+const monthSel = document.getElementById("monthSel");
+for (let y=2026; y<=2030; y++) yearSel.add(new Option(`${y}년`, y));
+for (let m=1; m<=12; m++) monthSel.add(new Option(`${m}월`, m));
+document.getElementById("dow").innerHTML = ["일","월","화","수","목","금","토"].map(d=>`<div class="dow">${d}</div>`).join("");
+
+function render() {
+  yearSel.value = curY; monthSel.value = curM;
+  document.getElementById("title").textContent = `${curY}년 ${curM}월 근무표`;
+  const firstDow = new Date(curY, curM-1, 1).getDay();
+  const lastDate = new Date(curY, curM, 0).getDate();
+  const prevLast = new Date(curY, curM-1, 0).getDate();
+  const cal = document.getElementById("cal");
+  cal.innerHTML = "";
+
+  const cells = [];
+  for (let i=firstDow-1; i>=0; i--) cells.push({ y:curM===1?curY-1:curY, m:curM===1?12:curM-1, d:prevLast-i, muted:true });
+  for (let d=1; d<=lastDate; d++) cells.push({ y:curY, m:curM, d, muted:false });
+  while (cells.length % 7) {
+    const idx = cells.length - (firstDow + lastDate) + 1;
+    cells.push({ y:curM===12?curY+1:curY, m:curM===12?1:curM+1, d:idx, muted:true });
+  }
+
+  for (const c of cells) {
+    const k = keyOf(c.y,c.m,c.d);
+    const h = HOLIDAYS[k];
+    const dow = new Date(c.y,c.m-1,c.d).getDay();
+    const div = document.createElement("div");
+    div.className = `cell ${c.muted?"muted":""} ${(h||dow===0)?"holiday":""}`;
+    const rows = state.workers.map((w,i)=>{
+      const val = (state.overrides[k] && state.overrides[k][i]) || autoShift(k,i);
+      return `<div class="row"><span>${w}</span><span class="tag ${val}">${val}</span></div>`;
+    }).join("");
+    div.innerHTML = `<div class="d"><span>${c.d}</span><span class="hname">${h||""}</span></div>${rows}`;
+    div.onclick = () => openEdit(k);
+    cal.appendChild(div);
+  }
+}
+
+function openEdit(k) {
+  activeKey = k;
+  document.getElementById("editTitle").textContent = `${k} 근무 수정`;
+  const opts = ["주","야","비","연차"];
+  document.getElementById("editFields").innerHTML = state.workers.map((w,i)=>{
+    const cur = (state.overrides[k] && state.overrides[k][i]) || autoShift(k,i);
+    return `<div class="field"><label>${w}</label><select data-w="${i}">${opts.map(o=>`<option ${o===cur?"selected":""}>${o}</option>`).join("")}</select></div>`;
+  }).join("");
+  document.getElementById("editDlg").showModal();
+}
+
+document.getElementById("saveDay").onclick = () => {
+  const map = {};
+  document.querySelectorAll("#editFields select").forEach(sel => map[sel.dataset.w] = sel.value);
+  state.overrides[activeKey] = map;
+  saveState(); render();
+};
+document.getElementById("resetDay").onclick = () => {
+  delete state.overrides[activeKey];
+  saveState(); render();
+};
+document.getElementById("cfgBtn").onclick = () => {
+  [w0.value, w1.value, w2.value] = state.workers;
+  baseDate.value = state.baseDate;
+  basePhase.value = state.basePhase;
+  cfgDlg.showModal();
+};
+document.getElementById("saveCfg").onclick = () => {
+  state.workers = [w0.value||"근무자1", w1.value||"근무자2", w2.value||"근무자3"];
+  state.baseDate = baseDate.value || "2026-01-01";
+  state.basePhase = Number(basePhase.value || 0);
+  saveState(); render();
+};
+prev.onclick = () => { if (--curM<1) { curM=12; curY=Math.max(2026,curY-1); } render(); };
+next.onclick = () => { if (++curM>12) { curM=1; curY=Math.min(2030,curY+1); } render(); };
+yearSel.onchange = () => { curY = Number(yearSel.value); render(); };
+monthSel.onchange = () => { curM = Number(monthSel.value); render(); };
+render();
+</script>
+</body>
+</html>
