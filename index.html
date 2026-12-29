@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <meta name="theme-color" content="#0b1120" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>근무표 2026–2030</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --surface: #131c31;
-      --card: #1a2540;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --line: rgba(148, 163, 184, 0.16);
-      --accent: #38bdf8;
-      --day: #2563eb;
-      --night: #7c3aed;
-      --off: #334155;
-      --leave: #16a34a;
-      --holiday: #f87171;
-      --sat: #60a5fa;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --sub: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #2563eb;
+      --day-bg: #dbeafe; --day-tx: #1d4ed8;
+      --night-bg: #ede9fe; --night-tx: #6d28d9;
+      --off-bg: #e2e8f0; --off-tx: #475569;
+      --leave-bg: #dcfce7; --leave-tx: #15803d;
+      --holiday: #dc2626;
+      --sat: #2563eb;
     }
     * {
       box-sizing: border-box;
@@ -38,7 +38,7 @@
     body {
       max-width: 480px;
       margin: 0 auto;
-      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
     }
 
     /* 상단 고정 헤더 */
@@ -46,23 +46,23 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(11, 17, 32, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line);
-      padding: 10px 10px 8px;
+      padding: 12px 12px 10px;
     }
     .header-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 8px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .title {
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
       margin: 0;
     }
     .header-actions {
@@ -70,22 +70,24 @@
       gap: 6px;
     }
     .icon-btn {
-      background: var(--card);
+      background: var(--sub);
       color: var(--text);
       border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 6px 10px;
+      padding: 6px 11px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
-    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn:active { background: #e2e8f0; }
 
+    /* 년/월 네비게이션 */
     .nav-bar {
       display: grid;
-      grid-template-columns: 40px 1fr 1fr 40px;
+      grid-template-columns: 38px 1fr 1fr 38px;
       gap: 6px;
       align-items: center;
+      margin-bottom: 10px;
     }
     .nav-btn, select {
       background: var(--surface);
@@ -94,7 +96,7 @@
       border-radius: 10px;
       height: 36px;
       font-size: 14px;
-      font-weight: 600;
+      font-weight: 700;
       text-align: center;
       outline: none;
     }
@@ -102,48 +104,77 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0;
       cursor: pointer;
+      background: var(--sub);
     }
-    .nav-btn:active { background: var(--card); }
+    .nav-btn:active { background: #e2e8f0; }
+
+    /* 근무자 필터 탭 */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--sub);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9px;
+      height: 32px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
 
     /* 범례 */
     .legend {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 10px 4px;
+      padding: 8px 12px 4px;
       font-size: 11px;
       color: var(--muted);
     }
     .legend-items {
       display: flex;
-      gap: 6px;
+      gap: 5px;
     }
     .pill {
       display: inline-block;
-      padding: 1px 5px;
-      border-radius: 4px;
-      color: #fff;
+      padding: 2px 6px;
+      border-radius: 5px;
       font-weight: 700;
       font-size: 10px;
     }
-    .pill.주 { background: var(--day); }
-    .pill.야 { background: var(--night); }
-    .pill.비 { background: var(--off); }
-    .pill.연차 { background: var(--leave); }
+    .pill.주 { background: var(--day-bg); color: var(--day-tx); }
+    .pill.야 { background: var(--night-bg); color: var(--night-tx); }
+    .pill.비 { background: var(--off-bg); color: var(--off-tx); }
+    .pill.연차 { background: var(--leave-bg); color: var(--leave-tx); }
 
-    /* 요일 + 달력 그리드 */
+    /* 요일 & 달력 */
     .dow-row {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 3px;
-      padding: 4px 6px;
+      gap: 4px;
+      padding: 4px 8px;
     }
     .dow {
       text-align: center;
-      font-size: 11px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       color: var(--muted);
       padding: 2px 0;
     }
@@ -153,28 +184,27 @@
     .cal {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 3px;
-      padding: 0 6px;
+      gap: 4px;
+      padding: 0 8px;
     }
     .cell {
       background: var(--surface);
       border: 1px solid var(--line);
-      border-radius: 9px;
+      border-radius: 10px;
       min-height: 82px;
-      padding: 4px 3px 3px;
+      padding: 5px 4px 4px;
       display: flex;
       flex-direction: column;
       gap: 3px;
       cursor: pointer;
       overflow: hidden;
-      transition: background 0.1s;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
-    .cell:active { background: var(--card); }
-    .cell.muted { opacity: 0.3; }
+    .cell:active { background: var(--sub); }
+    .cell.muted { opacity: 0.32; box-shadow: none; }
     .cell.today {
-      border-color: var(--accent);
-      box-shadow: inset 0 0 0 1px var(--accent);
-      background: rgba(56, 189, 248, 0.08);
+      border: 1.5px solid var(--accent);
+      background: #eff6ff;
     }
     .day-head {
       display: flex;
@@ -182,24 +212,26 @@
       justify-content: space-between;
       gap: 2px;
       min-height: 14px;
-      padding: 0 1px;
     }
     .dnum {
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 11.5px;
+      font-weight: 800;
       line-height: 1;
     }
     .cell.holiday .dnum { color: var(--holiday); }
     .cell.sat:not(.holiday) .dnum { color: var(--sat); }
     .hname {
       font-size: 9px;
-      color: #fca5a5;
+      color: var(--holiday);
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       max-width: 100%;
       line-height: 1;
     }
+
+    /* 전체(3명) 보기 */
     .rows {
       display: flex;
       flex-direction: column;
@@ -210,34 +242,55 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1px;
-      font-size: 10px;
-      line-height: 1.1;
-      background: rgba(15, 23, 42, 0.45);
+      gap: 2px;
+      background: #f8fafc;
       border-radius: 4px;
       padding: 1px 2px;
     }
     .wname {
-      color: #cbd5e1;
+      color: #475569;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       font-size: 9px;
+      font-weight: 600;
       max-width: 28px;
     }
     .tag {
       font-size: 9.5px;
-      font-weight: 700;
-      padding: 1px 3px;
-      border-radius: 3px;
-      color: #fff;
+      font-weight: 800;
+      padding: 1px 3.5px;
+      border-radius: 4px;
       flex-shrink: 0;
     }
-    .tag.주 { background: var(--day); }
-    .tag.야 { background: var(--night); }
-    .tag.비 { background: var(--off); }
-    .tag.연차 { background: var(--leave); }
-    .tag.custom { outline: 1px solid #facc15; }
+    .tag.주 { background: var(--day-bg); color: var(--day-tx); }
+    .tag.야 { background: var(--night-bg); color: var(--night-tx); }
+    .tag.비 { background: var(--off-bg); color: var(--off-tx); }
+    .tag.연차 { background: var(--leave-bg); color: var(--leave-tx); }
+    .tag.custom { box-shadow: inset 0 0 0 1px #eab308; }
+
+    /* 개인(1명) 크게 보기 */
+    .single-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 0;
+    }
+    .single-badge {
+      width: 100%;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 800;
+      padding: 8px 0;
+      border-radius: 8px;
+      letter-spacing: -0.3px;
+    }
+    .single-badge.주 { background: var(--day-bg); color: var(--day-tx); }
+    .single-badge.야 { background: var(--night-bg); color: var(--night-tx); }
+    .single-badge.비 { background: var(--off-bg); color: var(--off-tx); }
+    .single-badge.연차 { background: var(--leave-bg); color: var(--leave-tx); }
+    .single-badge.custom { box-shadow: inset 0 0 0 1.5px #eab308; }
 
     /* 하단 시트 (Bottom Sheet) */
     dialog {
@@ -248,25 +301,25 @@
       transform: translateX(-50%);
       border: none;
       border-top: 1px solid var(--line);
-      border-radius: 20px 20px 0 0;
-      background: #141e33;
+      border-radius: 22px 22px 0 0;
+      background: var(--surface);
       color: var(--text);
-      padding: 10px 16px calc(18px + env(safe-area-inset-bottom));
-      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.55);
+      padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.16);
     }
     dialog::backdrop {
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(15, 23, 42, 0.45);
     }
     .handle {
       width: 38px;
       height: 4px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.35);
+      background: #cbd5e1;
       margin: 0 auto 12px;
     }
     .dlg-title {
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 800;
       margin: 0 0 12px;
       display: flex;
       justify-content: space-between;
@@ -274,11 +327,11 @@
     }
     .dlg-sub {
       font-size: 12px;
-      color: #fca5a5;
-      font-weight: 600;
+      color: var(--holiday);
+      font-weight: 700;
     }
     .edit-card {
-      background: var(--surface);
+      background: var(--bg);
       border: 1px solid var(--line);
       border-radius: 12px;
       padding: 10px;
@@ -286,9 +339,9 @@
     }
     .edit-name {
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 800;
       margin-bottom: 7px;
-      color: #e2e8f0;
+      color: var(--text);
     }
     .seg {
       display: grid;
@@ -297,18 +350,18 @@
     }
     .seg-btn {
       border: 1px solid var(--line);
-      background: var(--card);
+      background: var(--surface);
       color: var(--muted);
       border-radius: 9px;
       height: 38px;
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
     }
-    .seg-btn.active.주 { background: var(--day); color: #fff; border-color: var(--day); }
-    .seg-btn.active.야 { background: var(--night); color: #fff; border-color: var(--night); }
-    .seg-btn.active.비 { background: var(--off); color: #fff; border-color: #64748b; }
-    .seg-btn.active.연차 { background: var(--leave); color: #fff; border-color: var(--leave); }
+    .seg-btn.active.주 { background: var(--day-bg); color: var(--day-tx); border-color: #93c5fd; }
+    .seg-btn.active.야 { background: var(--night-bg); color: var(--night-tx); border-color: #c4b5fd; }
+    .seg-btn.active.비 { background: var(--off-bg); color: var(--off-tx); border-color: #94a3b8; }
+    .seg-btn.active.연차 { background: var(--leave-bg); color: var(--leave-tx); border-color: #86efac; }
 
     .field {
       display: flex;
@@ -319,17 +372,18 @@
     .field label {
       font-size: 12px;
       color: var(--muted);
-      font-weight: 600;
+      font-weight: 700;
     }
     .field input, .field select {
       width: 100%;
       height: 40px;
-      background: var(--surface);
+      background: var(--bg);
       color: var(--text);
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 0 12px;
       font-size: 15px;
+      font-weight: 600;
       text-align: left;
     }
     .dlg-actions {
@@ -343,24 +397,26 @@
       border-radius: 12px;
       border: 1px solid var(--line);
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
     }
     .btn.secondary {
-      background: var(--card);
+      background: var(--sub);
       color: var(--text);
     }
     .btn.primary {
       background: var(--accent);
-      color: #0b1120;
+      color: #ffffff;
       border: none;
     }
     .btn.full {
       grid-column: span 2;
       background: transparent;
+      border: none;
       color: var(--muted);
-      height: 36px;
+      height: 34px;
       font-size: 13px;
+      font-weight: 600;
     }
   </style>
 </head>
@@ -379,6 +435,7 @@
       <select id="monthSel"></select>
       <button class="nav-btn" id="next" type="button" aria-label="다음 달">▶</button>
     </div>
+    <div class="tabs" id="tabs"></div>
   </header>
 
   <div class="legend">
@@ -440,7 +497,7 @@ const HOLIDAYS = {
   "2030-01-01":"신정","2030-02-02":"설연휴","2030-02-03":"설날","2030-02-04":"설연휴","2030-03-01":"삼일절","2030-05-05":"어린이날","2030-05-06":"대체","2030-05-09":"부처님","2030-06-06":"현충일","2030-08-15":"광복절","2030-09-11":"추석연휴","2030-09-12":"추석","2030-09-13":"추석연휴","2030-10-03":"개천절","2030-10-09":"한글날","2030-12-25":"성탄절"
 };
 
-const STORE_KEY = "shift_2026_2030_v2";
+const STORE_KEY = "shift_2026_2030_v3";
 const pad = n => String(n).padStart(2, "0");
 const keyOf = (y, m, d) => `${y}-${pad(m)}-${pad(d)}`;
 const dayDiff = (a, b) => Math.round((Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(b[0], b[1] - 1, b[2])) / 86400000);
@@ -450,12 +507,19 @@ const todayKey = keyOf(now.getFullYear(), now.getMonth() + 1, now.getDate());
 let curY = Math.min(2030, Math.max(2026, now.getFullYear()));
 let curM = (now.getFullYear() >= 2026 && now.getFullYear() <= 2030) ? now.getMonth() + 1 : 1;
 
-let state = JSON.parse(localStorage.getItem(STORE_KEY) || localStorage.getItem("shift_2026_2030_v1") || "null") || {
+let state = JSON.parse(
+  localStorage.getItem(STORE_KEY) ||
+  localStorage.getItem("shift_2026_2030_v2") ||
+  localStorage.getItem("shift_2026_2030_v1") ||
+  "null"
+) || {
   workers: ["근무1", "근무2", "근무3"],
   baseDate: "2026-01-01",
   basePhase: 0,
+  viewMode: "all",
   overrides: {}
 };
+if (state.viewMode === undefined) state.viewMode = "all";
 const saveState = () => localStorage.setItem(STORE_KEY, JSON.stringify(state));
 
 function autoShift(dateStr, wIdx) {
@@ -477,10 +541,32 @@ document.getElementById("dow").innerHTML = ["일","월","화","수","목","금",
 let activeKey = null;
 let draftMap = {};
 
+function renderTabs() {
+  const tabsEl = document.getElementById("tabs");
+  const items = [
+    { id: "all", label: "전체" },
+    { id: "0", label: state.workers[0] },
+    { id: "1", label: state.workers[1] },
+    { id: "2", label: state.workers[2] }
+  ];
+  tabsEl.innerHTML = items.map(item =>
+    `<button type="button" class="tab-btn ${String(state.viewMode) === item.id ? "active" : ""}" data-tab="${item.id}">${item.label}</button>`
+  ).join("");
+  tabsEl.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.onclick = () => {
+      state.viewMode = btn.dataset.tab;
+      saveState();
+      render();
+    };
+  });
+}
+
 function render() {
   yearSel.value = curY;
   monthSel.value = curM;
-  document.getElementById("title").textContent = `${curY}년 ${curM}월`;
+  const viewLabel = state.viewMode === "all" ? "" : ` · ${state.workers[Number(state.viewMode)]}`;
+  document.getElementById("title").textContent = `${curY}년 ${curM}월${viewLabel}`;
+  renderTabs();
 
   const firstDow = new Date(curY, curM - 1, 1).getDay();
   const lastDate = new Date(curY, curM, 0).getDate();
@@ -511,13 +597,22 @@ function render() {
       k === todayKey ? "today" : ""
     ].filter(Boolean).join(" ");
 
-    const rows = state.workers.map((w, i) => {
-      const ov = state.overrides[k] && state.overrides[k][i];
-      const val = ov || autoShift(k, i);
-      return `<div class="wrow"><span class="wname">${w}</span><span class="tag ${val} ${ov ? "custom" : ""}">${val}</span></div>`;
-    }).join("");
+    let bodyHtml = "";
+    if (state.viewMode === "all") {
+      const rows = state.workers.map((w, i) => {
+        const ov = state.overrides[k] && state.overrides[k][i];
+        const val = ov || autoShift(k, i);
+        return `<div class="wrow"><span class="wname">${w}</span><span class="tag ${val} ${ov ? "custom" : ""}">${val}</span></div>`;
+      }).join("");
+      bodyHtml = `<div class="rows">${rows}</div>`;
+    } else {
+      const idx = Number(state.viewMode);
+      const ov = state.overrides[k] && state.overrides[k][idx];
+      const val = ov || autoShift(k, idx);
+      bodyHtml = `<div class="single-wrap"><div class="single-badge ${val} ${ov ? "custom" : ""}">${val}</div></div>`;
+    }
 
-    div.innerHTML = `<div class="day-head"><span class="dnum">${c.d}</span><span class="hname">${h || ""}</span></div><div class="rows">${rows}</div>`;
+    div.innerHTML = `<div class="day-head"><span class="dnum">${c.d}</span><span class="hname">${h || ""}</span></div>${bodyHtml}`;
     div.onclick = () => openEdit(k);
     cal.appendChild(div);
   }
